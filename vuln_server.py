@@ -365,6 +365,51 @@ INDEX_HTML = """
     </div>
   </div>
 
+  <h2>🔧 Tool Challenges</h2>
+  <p class="subtitle" style="margin-bottom:1rem;">Generate hashes &amp; wordlists from the app's Wordlists tab, then use these tools against the lab.</p>
+  <div class="card-grid">
+    <div class="card">
+      <span class="badge" style="background:#f9758333;color:#f97583;">Hashcat</span>
+      <h3>MD5 Dictionary Attack</h3>
+      <p>Generate hashes &amp; wordlist in the app, then run: <code>-m 0 -a 0 sample_hashes.txt wordlist.txt</code></p>
+    </div>
+    <div class="card">
+      <span class="badge" style="background:#f9758333;color:#f97583;">Hashcat</span>
+      <h3>Brute Force Attack</h3>
+      <p>Mask attack on short passwords: <code>-m 0 -a 3 sample_hashes.txt ?l?l?l?l?l?l</code></p>
+    </div>
+    <div class="card">
+      <span class="badge" style="background:#f9758333;color:#f97583;">John the Ripper</span>
+      <h3>Crack MD5 Hashes</h3>
+      <p>Run: <code>--format=raw-md5 --wordlist=wordlist.txt sample_hashes.txt</code></p>
+    </div>
+    <div class="card">
+      <span class="badge" style="background:#d2a8ff33;color:#d2a8ff;">Hydra</span>
+      <h3>Brute Force Web Login</h3>
+      <p>Attack the login form: <code>-l admin -P wordlist.txt 127.0.0.1 http-post-form "/login:username=^USER^&amp;password=^PASS^:Invalid"</code></p>
+    </div>
+    <div class="card">
+      <span class="badge" style="background:#79c0ff33;color:#79c0ff;">SQLMap</span>
+      <h3>Automated SQL Injection</h3>
+      <p>Run: <code>-u "http://127.0.0.1:5000/search?q=test" --batch --dump</code></p>
+    </div>
+    <div class="card">
+      <span class="badge" style="background:#56d36433;color:#56d364;">Nmap</span>
+      <h3>Service Fingerprinting</h3>
+      <p>Use the Nmap tab's Quick Scan to identify services on localhost.</p>
+    </div>
+    <div class="card">
+      <span class="badge" style="background:#56d36433;color:#56d364;">Gobuster</span>
+      <h3>Directory Discovery</h3>
+      <p>Run: <code>dir -u http://127.0.0.1:5000 -w wordlist.txt</code></p>
+    </div>
+    <div class="card">
+      <span class="badge" style="background:#56d36433;color:#56d364;">Nikto</span>
+      <h3>Vulnerability Scan</h3>
+      <p>Run: <code>-h http://127.0.0.1:5000</code> and review findings.</p>
+    </div>
+  </div>
+
   <div class="flag-form">
     <h2>🚩 Submit Flag</h2>
     <p style="color:#8b949e; margin-bottom:.8rem;">Found a flag? Submit it here to track your progress.</p>

@@ -73,13 +73,9 @@ class SplashScreen(tk.Toplevel):
             text="Loading...", font=(FONT, 14), fill="#58a6ff"
         )
 
-        # Allow skipping at any time
-        self.bind("<Button-1>", lambda e: self._finish())
-        self.bind("<Escape>", lambda e: self._finish())
-        self.bind("<space>", lambda e: self._finish())
-
         # Force window to render, then start loading frames in background
         self.update()
+        self.focus_force()
         self.after(50, self._load_frames)
 
     def _load_frames(self):
@@ -512,6 +508,8 @@ class SnakeSysApp(tk.Tk):
         self.attributes("-fullscreen", True)
         self.deiconify()  # Show main window
         self.bind("<F11>", self._toggle_fullscreen)
+        self.bind("<Alt-F4>", lambda e: self.destroy())
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
 
     def _toggle_fullscreen(self, event=None):
         self._is_fullscreen = not self._is_fullscreen
@@ -653,43 +651,879 @@ class SnakeSysApp(tk.Tk):
         )
         self._log_text.pack(fill="both", expand=True, padx=5, pady=5)
 
+        # Tab: Installs
+        installs_frame = ttk.Frame(nb)
+        nb.add(installs_frame, text="  Installs  ")
+        self._build_installs(installs_frame)
+
         # Tab: About
         about_frame = ttk.Frame(nb)
         nb.add(about_frame, text="  About  ")
-        about_text = (
-            "SnakeSys — Pentest Practice Lab\n\n"
-            "A completely local, self-contained environment for\n"
-            "practicing web vulnerability exploitation and using\n"
-            "common pentesting tools.\n\n"
-            "All vulnerabilities are intentional and sandboxed.\n"
-            "No real system commands are executed by challenges.\n"
-            "Nothing is exposed outside localhost.\n\n"
-            "Web Challenges:\n"
-            "  • SQL Injection (Login Bypass & Data Extraction)\n"
-            "  • Reflected XSS\n"
-            "  • Directory Traversal\n"
-            "  • Command Injection (Simulated)\n"
-            "  • IDOR\n\n"
-            "Integrated Tools:\n"
-            "  • Nmap, John the Ripper, Hashcat\n"
-            "  • Hydra, SQLMap, Gobuster, Nikto\n"
-            "  • Wordlist & hash generator\n\n"
-            "Find flags in FLAG{...} format and submit them\n"
-            "on the web dashboard."
-        )
-        tk.Label(about_frame, text=about_text, bg="#0d1117", fg="#c9d1d9",
-                 font=FONT_MONO, justify="left", anchor="nw").pack(
-            fill="both", expand=True, padx=15, pady=15
-        )
+        self._build_about(about_frame)
+
+    def _build_installs(self, parent):
+        canvas = tk.Canvas(parent, bg="#0d1117", highlightthickness=0)
+        sb = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg="#0d1117")
+        cw = canvas.create_window((0, 0), window=inner, anchor="nw")
+
+        def _fc(e):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+        def _cc(e):
+            canvas.itemconfigure(cw, width=e.width)
+        inner.bind("<Configure>", _fc)
+        canvas.bind("<Configure>", _cc)
+        canvas.configure(yscrollcommand=sb.set)
+
+        def _scroll(e):
+            canvas.yview_scroll(-1 if e.num == 4 else 1, "units")
+        def _bind_scroll(e):
+            canvas.bind_all("<Button-4>", _scroll)
+            canvas.bind_all("<Button-5>", _scroll)
+        def _unbind_scroll(e):
+            canvas.unbind_all("<Button-4>")
+            canvas.unbind_all("<Button-5>")
+        canvas.bind("<Enter>", _bind_scroll)
+        canvas.bind("<Leave>", _unbind_scroll)
+
+        # Header
+        tk.Label(inner, text="📦 Tool Installation Guide", bg="#0d1117", fg="#58a6ff",
+                 font=(FONT, 18, "bold")).pack(anchor="w", padx=20, pady=(20, 4))
+        tk.Label(inner, text="Commands to install each tool on Linux and Windows.",
+                 bg="#0d1117", fg="#8b949e", font=(FONT, 11)).pack(anchor="w", padx=20, pady=(0, 16))
+
+        tools = [
+            ("Nmap", "#56d364",
+             "Network scanner — port scanning, service detection, OS fingerprinting.",
+             [("Debian / Ubuntu / Kali", "sudo apt install nmap"),
+              ("Fedora / RHEL", "sudo dnf install nmap"),
+              ("Arch Linux", "sudo pacman -S nmap"),
+              ("macOS (Homebrew)", "brew install nmap"),
+              ("Windows", "Download installer from https://nmap.org/download.html\n"
+               "Or with Chocolatey:  choco install nmap"),
+              ("Verify", "nmap --version")]),
+
+            ("John the Ripper", "#f97583",
+             "Password cracker — supports 300+ hash formats, wordlist & brute-force modes.",
+             [("Debian / Ubuntu / Kali", "sudo apt install john"),
+              ("Fedora / RHEL", "sudo dnf install john"),
+              ("Arch Linux", "sudo pacman -S john"),
+              ("macOS (Homebrew)", "brew install john"),
+              ("Windows", "Download jumbo build from https://www.openwall.com/john/\n"
+               "Or with Chocolatey:  choco install john"),
+              ("Verify", "john --help")]),
+
+            ("Hashcat", "#f97583",
+             "GPU-accelerated password cracker — the fastest hash recovery tool.",
+             [("Debian / Ubuntu / Kali", "sudo apt install hashcat"),
+              ("Fedora / RHEL", "sudo dnf install hashcat"),
+              ("Arch Linux", "sudo pacman -S hashcat"),
+              ("macOS (Homebrew)", "brew install hashcat"),
+              ("Windows", "Download from https://hashcat.net/hashcat/\n"
+               "Extract the ZIP and run hashcat.exe from the folder.\n"
+               "Requires GPU drivers (NVIDIA CUDA / AMD OpenCL)."),
+              ("Verify", "hashcat --version")]),
+
+            ("Hydra", "#d2a8ff",
+             "Network login cracker — brute-forces HTTP, SSH, FTP, MySQL and more.",
+             [("Debian / Ubuntu / Kali", "sudo apt install hydra"),
+              ("Fedora / RHEL", "sudo dnf install hydra"),
+              ("Arch Linux", "sudo pacman -S hydra"),
+              ("macOS (Homebrew)", "brew install hydra"),
+              ("Windows", "Use WSL (Windows Subsystem for Linux) and install via apt:\n"
+               "  wsl --install\n"
+               "  sudo apt install hydra\n"
+               "Native Windows builds are not officially supported."),
+              ("Verify", "hydra -h")]),
+
+            ("SQLMap", "#79c0ff",
+             "Automated SQL injection tool — detects, exploits, and dumps databases.",
+             [("Debian / Ubuntu / Kali", "sudo apt install sqlmap"),
+              ("Fedora / RHEL", "sudo dnf install sqlmap"),
+              ("Arch Linux", "sudo pacman -S sqlmap"),
+              ("macOS (Homebrew)", "brew install sqlmap"),
+              ("Any OS (pip)", "pip install sqlmap"),
+              ("Any OS (git)", "git clone https://github.com/sqlmapproject/sqlmap.git\n"
+               "cd sqlmap && python sqlmap.py --version"),
+              ("Windows", "pip install sqlmap\n"
+               "Or download from https://sqlmap.org/ and run with Python."),
+              ("Verify", "sqlmap --version")]),
+
+            ("Gobuster", "#56d364",
+             "Directory/file brute-forcer — discovers hidden web paths and subdomains.",
+             [("Debian / Ubuntu / Kali", "sudo apt install gobuster"),
+              ("Fedora / RHEL", "sudo dnf install gobuster"),
+              ("Arch Linux", "yay -S gobuster  (AUR)"),
+              ("macOS (Homebrew)", "brew install gobuster"),
+              ("Any OS (Go)", "go install github.com/OJ/gobuster/v3@latest"),
+              ("Windows", "Download binary from https://github.com/OJ/gobuster/releases\n"
+               "Or install Go and run:  go install github.com/OJ/gobuster/v3@latest"),
+              ("Verify", "gobuster --help")]),
+
+            ("Nikto", "#56d364",
+             "Web server vulnerability scanner — checks for 6700+ dangerous files & configs.",
+             [("Debian / Ubuntu / Kali", "sudo apt install nikto"),
+              ("Fedora / RHEL", "sudo dnf install nikto"),
+              ("Arch Linux", "sudo pacman -S nikto"),
+              ("macOS (Homebrew)", "brew install nikto"),
+              ("Any OS (git)", "git clone https://github.com/sullo/nikto.git\n"
+               "cd nikto/program && perl nikto.pl -h"),
+              ("Windows", "Install Perl (e.g. Strawberry Perl) then clone the repo:\n"
+               "  git clone https://github.com/sullo/nikto.git\n"
+               "  cd nikto\\program && perl nikto.pl -h"),
+              ("Verify", "nikto -Version")]),
+
+            ("Wordlists (SecLists / rockyou.txt)", "#d29922",
+             "Collections of passwords, usernames, directories for brute-forcing.",
+             [("Kali Linux", "Pre-installed at /usr/share/wordlists/\n"
+               "gunzip /usr/share/wordlists/rockyou.txt.gz"),
+              ("Debian / Ubuntu", "sudo apt install seclists\n"
+               "Installed to /usr/share/seclists/"),
+              ("Any OS (git)", "git clone https://github.com/danielmiessler/SecLists.git"),
+              ("Windows", "git clone https://github.com/danielmiessler/SecLists.git\n"
+               "Or download ZIP from https://github.com/danielmiessler/SecLists/archive/master.zip"),
+              ("Quick Install (all)", "# SnakeSys can also generate basic wordlists & hashes\n"
+               "# from the Wordlists tab — no download needed for practice!")]),
+        ]
+
+        for tool_name, color, description, commands in tools:
+            card = tk.Frame(inner, bg="#161b22", highlightbackground="#30363d",
+                          highlightthickness=1, padx=14, pady=12)
+            card.pack(fill="x", padx=20, pady=6)
+
+            # Tool header
+            hdr = tk.Frame(card, bg="#161b22")
+            hdr.pack(fill="x", pady=(0, 6))
+            tk.Label(hdr, text=tool_name, bg="#161b22", fg=color,
+                     font=(FONT, 14, "bold")).pack(side="left")
+
+            tk.Label(card, text=description, bg="#161b22", fg="#8b949e",
+                     font=FONT_BODY, wraplength=700, justify="left", anchor="w").pack(
+                anchor="w", fill="x", pady=(0, 8))
+
+            for platform, cmd in commands:
+                row = tk.Frame(card, bg="#161b22")
+                row.pack(fill="x", pady=2)
+                tk.Label(row, text=f"  {platform}:", bg="#161b22", fg="#58a6ff",
+                         font=(FONT, 9, "bold"), anchor="w", width=28).pack(side="left", anchor="n")
+                tk.Label(row, text=cmd, bg="#0d1117", fg="#c9d1d9",
+                         font=(FONT, 9), anchor="w", justify="left",
+                         padx=8, pady=3, relief="flat").pack(side="left", fill="x", expand=True)
+
+        # Tip at bottom
+        tip = tk.Frame(inner, bg="#161b22", highlightbackground="#d29922",
+                      highlightthickness=1, padx=14, pady=12)
+        tip.pack(fill="x", padx=20, pady=(12, 20))
+        tk.Label(tip, text="💡 Tip: On Kali Linux", bg="#161b22", fg="#d29922",
+                 font=(FONT, 12, "bold")).pack(anchor="w")
+        tk.Label(tip, text=(
+            "Most of these tools come pre-installed on Kali Linux. If you're serious about pentesting, "
+            "consider running Kali as a VM (VirtualBox/VMware) or via WSL2 on Windows. "
+            "All tools above are tested and available out of the box."
+        ), bg="#161b22", fg="#c9d1d9", font=FONT_BODY, wraplength=700,
+            justify="left").pack(anchor="w", pady=(4, 0))
+
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+
+    def _build_about(self, parent):
+        canvas = tk.Canvas(parent, bg="#0d1117", highlightthickness=0)
+        sb = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg="#0d1117")
+        cw = canvas.create_window((0, 0), window=inner, anchor="nw")
+
+        def _fc(e):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+        def _cc(e):
+            canvas.itemconfigure(cw, width=e.width)
+        inner.bind("<Configure>", _fc)
+        canvas.bind("<Configure>", _cc)
+        canvas.configure(yscrollcommand=sb.set)
+
+        def _scroll(e):
+            canvas.yview_scroll(-1 if e.num == 4 else 1, "units")
+        def _bind_scroll(e):
+            canvas.bind_all("<Button-4>", _scroll)
+            canvas.bind_all("<Button-5>", _scroll)
+        def _unbind_scroll(e):
+            canvas.unbind_all("<Button-4>")
+            canvas.unbind_all("<Button-5>")
+        canvas.bind("<Enter>", _bind_scroll)
+        canvas.bind("<Leave>", _unbind_scroll)
+
+        # --- Header ---
+        tk.Label(inner, text="🐍 SnakeSys", bg="#0d1117", fg="#58a6ff",
+                 font=(FONT, 22, "bold")).pack(anchor="w", padx=20, pady=(20, 4))
+        tk.Label(inner, text="Pentest Practice Lab", bg="#0d1117", fg="#8b949e",
+                 font=(FONT, 13)).pack(anchor="w", padx=20, pady=(0, 12))
+
+        tk.Label(inner, text=(
+            "A completely local, self-contained environment for practicing "
+            "web vulnerability exploitation and using common pentesting tools.\n"
+            "All vulnerabilities are intentional and sandboxed. Nothing is exposed outside localhost."
+        ), bg="#0d1117", fg="#c9d1d9", font=FONT_BODY, wraplength=750,
+            justify="left").pack(anchor="w", padx=20, pady=(0, 16))
+
+        # --- Concept glossary ---
+        concepts = [
+            ("🔐 What is a Hash?",
+             "A hash is a one-way mathematical function that converts data (like a password) into a "
+             "fixed-length string of characters. For example, the MD5 hash of 'password123' is always "
+             "482c811da5d5b4bc6d497ffa98491e38. Hashing is one-way — you can't reverse it to get the "
+             "original password. Instead, attackers try hashing millions of guesses and comparing them "
+             "to the target hash. This is called hash cracking.\n\n"
+             "Common hash types:\n"
+             "  • MD5 — Fast, widely used, considered weak (32 hex chars)\n"
+             "  • SHA-1 — Slightly stronger than MD5, still outdated (40 hex chars)\n"
+             "  • SHA-256 — Part of SHA-2 family, used in modern systems (64 hex chars)\n"
+             "  • bcrypt — Slow by design, used for password storage\n"
+             "  • NTLM — Used by Windows for password authentication"),
+
+            ("📖 What is a Wordlist?",
+             "A wordlist is simply a text file with one word per line — typically containing common "
+             "passwords, dictionary words, names, or previously leaked credentials. Tools like Hashcat, "
+             "John the Ripper, and Hydra use wordlists to try each entry against a target.\n\n"
+             "Famous wordlists:\n"
+             "  • rockyou.txt — 14 million leaked passwords from the RockYou breach\n"
+             "  • SecLists — A collection of wordlists for fuzzing, passwords, usernames, etc.\n"
+             "  • dirb/common.txt — Common web directory names for brute-forcing\n\n"
+             "The quality of your wordlist directly affects your success rate. A targeted wordlist "
+             "built from recon (company names, employee names, patterns) is often more effective than "
+             "a generic one."),
+
+            ("💉 What is SQL Injection (SQLi)?",
+             "SQL Injection happens when a web app builds database queries by directly inserting user "
+             "input into SQL statements. An attacker can inject their own SQL code to:\n\n"
+             "  • Bypass login forms (e.g. ' OR '1'='1' --)\n"
+             "  • Extract entire databases (UNION SELECT attacks)\n"
+             "  • Modify or delete data (DROP TABLE, UPDATE)\n"
+             "  • Read server files or execute OS commands (in some databases)\n\n"
+             "SQLi is consistently ranked #1 in the OWASP Top 10 web vulnerabilities. "
+             "Prevention: use parameterised queries / prepared statements — never concatenate user "
+             "input into SQL strings."),
+
+            ("🌐 What is Cross-Site Scripting (XSS)?",
+             "XSS occurs when a web application includes untrusted user input in its HTML output "
+             "without proper sanitisation. An attacker can inject JavaScript that runs in the victim's "
+             "browser.\n\n"
+             "Types of XSS:\n"
+             "  • Reflected — payload is in the URL/request, reflected back in the response\n"
+             "  • Stored — payload is saved on the server (e.g. in a comment) and served to all users\n"
+             "  • DOM-based — payload manipulates the page's JavaScript directly\n\n"
+             "Impact: steal cookies/sessions, redirect users, keylog inputs, deface pages, "
+             "deliver malware. Prevention: escape all output, use Content-Security-Policy headers."),
+
+            ("📂 What is Directory Traversal?",
+             "Directory traversal (path traversal) exploits web apps that use user input to access "
+             "files on the server. By injecting sequences like ../ an attacker can escape the intended "
+             "directory and read sensitive system files.\n\n"
+             "Common targets:\n"
+             "  • /etc/passwd — Linux user accounts\n"
+             "  • /etc/shadow — Password hashes (if readable)\n"
+             "  • Web app config files — database credentials, API keys\n"
+             "  • Application source code\n\n"
+             "Prevention: validate and sanitise file paths, use a whitelist of allowed files, "
+             "never use user input directly in file operations."),
+
+            ("⌨️ What is Command Injection?",
+             "Command injection happens when a web app passes user input to a system shell (e.g. "
+             "os.system(), subprocess with shell=True). Attackers chain extra commands using:\n\n"
+             "  • ; (sequential execution)\n"
+             "  • && (execute if previous succeeds)\n"
+             "  • || (execute if previous fails)\n"
+             "  • | (pipe output)\n"
+             "  • ` ` or $() (command substitution)\n\n"
+             "Impact: full server compromise — read files, create backdoors, pivot to other hosts. "
+             "This lab simulates command injection safely — no real commands are executed."),
+
+            ("🔑 What is IDOR?",
+             "Insecure Direct Object Reference (IDOR) is when an application exposes internal "
+             "identifiers (user IDs, file names, database keys) in URLs or API requests without "
+             "checking if the current user is authorised to access that resource.\n\n"
+             "Example: /profile/3 shows your profile, but changing it to /profile/1 shows the "
+             "admin's profile including sensitive data.\n\n"
+             "Prevention: always check authorisation server-side — don't rely on users not guessing "
+             "other IDs. Use indirect references or UUIDs instead of sequential integers."),
+
+            ("🔨 What is Hashcat?",
+             "Hashcat is the world's fastest password recovery tool. It leverages your GPU to test "
+             "billions of password candidates per second against password hashes.\n\n"
+             "Attack modes:\n"
+             "  • Dictionary (-a 0) — tries every word in a wordlist\n"
+             "  • Combinator (-a 1) — combines words from two wordlists\n"
+             "  • Brute-force/Mask (-a 3) — tries all combinations matching a pattern\n"
+             "  • Rule-based — applies transformations (capitalize, append numbers, leet speak)\n\n"
+             "The -m flag sets the hash type: 0=MD5, 100=SHA1, 1000=NTLM, 1800=sha512crypt, etc."),
+
+            ("🔓 What is John the Ripper?",
+             "John the Ripper (often just 'john') is a classic open-source password cracker. "
+             "While hashcat excels on GPU, John is versatile and works well on CPU.\n\n"
+             "Key features:\n"
+             "  • Auto-detects hash formats\n"
+             "  • Supports 300+ hash types\n"
+             "  • Can crack password-protected archives (ZIP, RAR, 7z, PDF)\n"
+             "  • Built-in rules engine for password mangling\n"
+             "  • Stores cracked passwords in ~/.john/john.pot"),
+
+            ("🌊 What is Hydra?",
+             "Hydra is a parallelised network login cracker. Unlike hashcat/john which work on "
+             "hash files, Hydra attacks live services by trying credentials over the network.\n\n"
+             "Supported protocols include:\n"
+             "  • HTTP/HTTPS (forms, basic auth)\n"
+             "  • SSH, FTP, Telnet\n"
+             "  • MySQL, PostgreSQL, MSSQL\n"
+             "  • SMB, RDP, VNC\n"
+             "  • SMTP, POP3, IMAP\n\n"
+             "Hydra sends actual login attempts — it's noisy and detectable. Use it responsibly."),
+
+            ("🗺️ What is Nmap?",
+             "Nmap (Network Mapper) is the standard tool for network discovery and port scanning. "
+             "It's usually the first tool a pentester runs.\n\n"
+             "Common scan types:\n"
+             "  • -sS — SYN scan (stealthy, default with root)\n"
+             "  • -sV — Version detection (identify service versions)\n"
+             "  • -O — OS detection\n"
+             "  • -sC — Run default NSE scripts\n"
+             "  • -A — Aggressive (OS + version + scripts + traceroute)\n\n"
+             "Nmap also has a scripting engine (NSE) with hundreds of scripts for vulnerability "
+             "detection, brute forcing, and more."),
+
+            ("🔍 What is SQLMap?",
+             "SQLMap automates the detection and exploitation of SQL injection flaws. Point it "
+             "at a URL with parameters and it will:\n\n"
+             "  • Test all parameters for injection\n"
+             "  • Determine the DBMS type (MySQL, PostgreSQL, SQLite, etc.)\n"
+             "  • Enumerate databases, tables, and columns\n"
+             "  • Dump data from tables\n"
+             "  • Read/write files on the server (in some cases)\n"
+             "  • Attempt OS command execution\n\n"
+             "It's incredibly powerful but noisy — in real pentests, use --risk and --level carefully."),
+
+            ("📁 What is Gobuster?",
+             "Gobuster is a fast directory/file brute-forcer written in Go. It sends HTTP requests "
+             "for paths from a wordlist to discover hidden pages, APIs, and files.\n\n"
+             "Modes:\n"
+             "  • dir — Directory/file brute-forcing\n"
+             "  • dns — DNS subdomain brute-forcing\n"
+             "  • vhost — Virtual host discovery\n"
+             "  • fuzz — Generic fuzzing\n\n"
+             "Gobuster is faster than alternatives like dirb because it uses Go's concurrency model."),
+
+            ("🛡️ What is Nikto?",
+             "Nikto is a web server scanner that checks for:\n\n"
+             "  • Over 6700 potentially dangerous files/programs\n"
+             "  • Outdated server software versions\n"
+             "  • Server configuration problems\n"
+             "  • Missing security headers\n"
+             "  • Default files and installations\n\n"
+             "Nikto is intentionally noisy (not stealthy) — it's designed for comprehensive "
+             "coverage rather than evasion. It's great for getting a quick overview of a web "
+             "server's security posture."),
+
+            ("🚩 What are Flags?",
+             "In Capture The Flag (CTF) challenges, a flag is a secret string hidden somewhere "
+             "that proves you successfully completed the challenge. In SnakeSys, flags follow the "
+             "format FLAG{description_here}.\n\n"
+             "When you exploit a vulnerability correctly, you'll find a flag. Submit it on the "
+             "web dashboard to track your progress. The goal is to find all 6 flags!"),
+        ]
+
+        for title, body in concepts:
+            # Section card
+            sec = tk.Frame(inner, bg="#161b22", highlightbackground="#30363d",
+                          highlightthickness=1, padx=14, pady=12)
+            sec.pack(fill="x", padx=20, pady=6)
+            tk.Label(sec, text=title, bg="#161b22", fg="#58a6ff",
+                     font=(FONT, 13, "bold"), anchor="w").pack(anchor="w", pady=(0, 6))
+            tk.Label(sec, text=body, bg="#161b22", fg="#c9d1d9",
+                     font=FONT_BODY, wraplength=700, justify="left", anchor="w").pack(
+                anchor="w", fill="x")
+
+        # Footer
+        tk.Label(inner, text="Built with Python, Tkinter & Flask — 100% offline, 100% safe.",
+                 bg="#0d1117", fg="#484f58", font=(FONT, 9)).pack(anchor="w", padx=20, pady=(16, 20))
+
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
 
     def _build_challenges(self, parent):
         canvas = tk.Canvas(parent, bg="#0d1117", highlightthickness=0)
         scrollbar = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
         scroll_frame = ttk.Frame(canvas)
+        canvas_win = canvas.create_window((0, 0), window=scroll_frame, anchor="nw")
 
-        scroll_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.create_window((0, 0), window=scroll_frame, anchor="nw")
+        def _on_frame_configure(e):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+        def _on_canvas_configure(e):
+            canvas.itemconfigure(canvas_win, width=e.width)
+        scroll_frame.bind("<Configure>", _on_frame_configure)
+        canvas.bind("<Configure>", _on_canvas_configure)
         canvas.configure(yscrollcommand=scrollbar.set)
+
+        # Mouse-wheel scrolling (only when mouse is over this canvas)
+        def _on_mousewheel(e):
+            canvas.yview_scroll(-1 if e.num == 4 else 1, "units")
+        def _bind_scroll(e):
+            canvas.bind_all("<Button-4>", _on_mousewheel)
+            canvas.bind_all("<Button-5>", _on_mousewheel)
+        def _unbind_scroll(e):
+            canvas.unbind_all("<Button-4>")
+            canvas.unbind_all("<Button-5>")
+        canvas.bind("<Enter>", _bind_scroll)
+        canvas.bind("<Leave>", _unbind_scroll)
+
+        # ----- Walkthrough data -----
+        WALKTHROUGHS = {
+            "SQL Injection — Login Bypass": {
+                "what": (
+                    "SQL Injection is a code-injection technique that exploits a vulnerability in an application's "
+                    "database layer. When user input is directly concatenated into SQL queries without sanitisation, "
+                    "an attacker can manipulate the query logic to bypass authentication, extract data, or even "
+                    "modify/delete records."
+                ),
+                "used_for": (
+                    "In real-world pentests, SQL injection is used to:\n"
+                    "  • Bypass login forms and gain unauthorised access\n"
+                    "  • Dump entire databases (usernames, passwords, credit cards)\n"
+                    "  • Escalate privileges from a normal user to admin\n"
+                    "  • Read/write files on the server in some configurations"
+                ),
+                "steps": (
+                    "1. Open the Login page from the web lab\n"
+                    "2. Try a normal login first — it should fail\n"
+                    "3. In the username field, enter a payload that breaks the SQL logic\n"
+                    "4. The goal is to make the WHERE clause always true\n"
+                    "5. If successful, you'll see the admin flag"
+                ),
+                "hint": "Try: ' OR '1'='1' --  as the username (with any password).",
+                "flag": "FLAG{admin_access_granted}",
+            },
+            "SQL Injection — Product Search": {
+                "what": (
+                    "This is a second-order SQL Injection via a search feature. The search query is directly "
+                    "interpolated into a LIKE clause, allowing UNION-based injection to extract columns "
+                    "that aren't normally shown in the results."
+                ),
+                "used_for": (
+                    "UNION-based SQL injection is used to:\n"
+                    "  • Extract hidden columns (internal notes, secrets)\n"
+                    "  • Enumerate table structures\n"
+                    "  • Dump data from completely different tables\n"
+                    "  • Discover database version and configuration"
+                ),
+                "steps": (
+                    "1. Open the Product Search page\n"
+                    "2. Search for a normal product name — observe the 4 columns returned\n"
+                    "3. Craft a UNION SELECT to match those 4 columns\n"
+                    "4. Target the secret_note column which contains flags"
+                ),
+                "hint": "Try: ' UNION SELECT 1,secret_note,3,4 FROM products--",
+                "flag": "FLAG{sql_injection_master}",
+            },
+            "Reflected XSS": {
+                "what": (
+                    "Cross-Site Scripting (XSS) occurs when a web application includes untrusted data in its "
+                    "output without proper escaping. Reflected XSS means the malicious script is part of the "
+                    "request (e.g. in a URL parameter) and reflected back in the response."
+                ),
+                "used_for": (
+                    "In pentesting, XSS is used to:\n"
+                    "  • Steal session cookies and hijack accounts\n"
+                    "  • Redirect users to phishing pages\n"
+                    "  • Deface web pages\n"
+                    "  • Deliver browser-based exploits\n"
+                    "  • Keylog user inputs on the page"
+                ),
+                "steps": (
+                    "1. Open the Greet page — notice the ?name= parameter in the URL\n"
+                    "2. Try changing the name value to plain text first\n"
+                    "3. Now try injecting HTML tags (e.g. <b>test</b>)\n"
+                    "4. Escalate to a script tag to trigger an alert box"
+                ),
+                "hint": "Try: /greet?name=<script>alert('XSS')</script>",
+                "flag": "FLAG{xss_popup_pwned}",
+            },
+            "Directory Traversal": {
+                "what": (
+                    "Directory Traversal (also called Path Traversal) exploits insufficient input validation "
+                    "on file paths. By using sequences like ../ an attacker can escape the intended directory "
+                    "and read sensitive files on the system."
+                ),
+                "used_for": (
+                    "In pentesting, directory traversal is used to:\n"
+                    "  • Read /etc/passwd, /etc/shadow, configuration files\n"
+                    "  • Access application source code\n"
+                    "  • Find credentials stored in config files\n"
+                    "  • Map the server's filesystem structure"
+                ),
+                "steps": (
+                    "1. Open the File Server page\n"
+                    "2. Browse the listed files normally\n"
+                    "3. Look at the ?file= parameter in the URL\n"
+                    "4. Try accessing files outside the listed ones\n"
+                    "5. Think about hidden directories like 'secret/'"
+                ),
+                "hint": "Try: ?file=secret/flag.txt  or  ?file=../../../etc/passwd",
+                "flag": "FLAG{directory_traversal_win}",
+            },
+            "Command Injection": {
+                "what": (
+                    "Command Injection occurs when an application passes unsafe user input to a system shell. "
+                    "Attackers can chain additional commands using separators like ; && || | etc. "
+                    "This lab simulates it safely — no real commands are executed."
+                ),
+                "used_for": (
+                    "In pentesting, command injection is used to:\n"
+                    "  • Execute arbitrary system commands\n"
+                    "  • Spawn reverse shells for remote access\n"
+                    "  • Read sensitive files (cat /etc/passwd)\n"
+                    "  • Pivot to other systems on the network\n"
+                    "  • Install backdoors"
+                ),
+                "steps": (
+                    "1. Open the Ping Tool page\n"
+                    "2. Enter a normal IP like 127.0.0.1\n"
+                    "3. Now try appending a command separator and another command\n"
+                    "4. Try commands like: whoami, id, ls, cat flag.txt"
+                ),
+                "hint": "Try: 127.0.0.1; cat flag.txt",
+                "flag": "FLAG{command_injection_success}",
+            },
+            "IDOR — Profile Access": {
+                "what": (
+                    "Insecure Direct Object Reference (IDOR) occurs when an application exposes internal "
+                    "object IDs (like user IDs, file IDs) in URLs or parameters without proper authorisation "
+                    "checks. Attackers can simply change the ID to access other users' data."
+                ),
+                "used_for": (
+                    "In pentesting, IDOR is used to:\n"
+                    "  • Access other users' profiles and private data\n"
+                    "  • View admin dashboards without authorisation\n"
+                    "  • Download other users' files\n"
+                    "  • Modify or delete other users' resources"
+                ),
+                "steps": (
+                    "1. Open the Profile page — you land on /profile/3 (a regular user)\n"
+                    "2. Notice the user ID in the URL\n"
+                    "3. Try changing it to other numbers\n"
+                    "4. The admin is typically user ID 1"
+                ),
+                "hint": "Try: /profile/1 — the admin profile reveals a flag.",
+                "flag": "FLAG{insecure_direct_object_ref}",
+            },
+            "Hashcat — MD5 Dictionary Attack": {
+                "what": (
+                    "Hashcat is the world's fastest password recovery tool. It uses your GPU to crack hashed "
+                    "passwords at billions of guesses per second. A dictionary attack compares hashes against "
+                    "a precomputed list of common passwords."
+                ),
+                "used_for": (
+                    "In pentesting, hashcat is used to:\n"
+                    "  • Crack password hashes found in database dumps\n"
+                    "  • Test password policy strength\n"
+                    "  • Recover Wi-Fi handshake passwords (WPA/WPA2)\n"
+                    "  • Audit Active Directory password hashes"
+                ),
+                "steps": (
+                    "1. Go to the Wordlists tab → click Generate Hashes & Generate Wordlist\n"
+                    "2. Switch to the Hashcat tab\n"
+                    "3. Enter args: -m 0 -a 0 sample_hashes.txt wordlist.txt\n"
+                    "4. -m 0 = MD5 hash type, -a 0 = dictionary attack mode\n"
+                    "5. Run and check how many hashes get cracked"
+                ),
+                "hint": "Make sure you generate the files in the Wordlists tab first. The -m flag sets hash type (0=MD5).",
+            },
+            "Hashcat — Brute Force Attack": {
+                "what": (
+                    "A brute force (mask) attack in hashcat tries every possible combination matching a pattern. "
+                    "?l = lowercase letter, ?u = uppercase, ?d = digit, ?s = special character. "
+                    "This is slower than dictionary attacks but can find passwords not in any wordlist."
+                ),
+                "used_for": (
+                    "Mask attacks are used when:\n"
+                    "  • You know the password length/pattern\n"
+                    "  • Dictionary attacks failed\n"
+                    "  • Testing if short passwords are in use\n"
+                    "  • Cracking PINs or simple patterns"
+                ),
+                "steps": (
+                    "1. Generate hashes from the Wordlists tab\n"
+                    "2. Switch to the Hashcat tab\n"
+                    "3. Enter args: -m 0 -a 3 sample_hashes.txt ?l?l?l?l?l?l\n"
+                    "4. -a 3 = mask/brute-force mode\n"
+                    "5. ?l?l?l?l?l?l tries all 6-character lowercase passwords"
+                ),
+                "hint": "The mask ?l?l?l?l?l covers 5 chars. 'admin' is 5 letters — adjust your mask length!",
+            },
+            "John the Ripper — Crack MD5 Hashes": {
+                "what": (
+                    "John the Ripper is a classic open-source password cracker. It supports hundreds of hash "
+                    "formats and can use wordlists, rules, and incremental modes. It's often the go-to tool "
+                    "when you have a hash file to crack."
+                ),
+                "used_for": (
+                    "In pentesting, John is used to:\n"
+                    "  • Crack Linux /etc/shadow hashes\n"
+                    "  • Break password-protected ZIP/RAR/PDF files\n"
+                    "  • Audit password strength across an organisation\n"
+                    "  • Crack SSH keys with passphrases"
+                ),
+                "steps": (
+                    "1. Generate hashes & wordlist from the Wordlists tab\n"
+                    "2. Switch to the John tab\n"
+                    "3. Enter args: --format=raw-md5 --wordlist=wordlist.txt sample_hashes.txt\n"
+                    "4. --format tells John the hash type\n"
+                    "5. John will show cracked passwords as it finds them"
+                ),
+                "hint": "Use --format=raw-md5 so John knows the hash type. Without it, auto-detection may pick the wrong format.",
+            },
+            "John the Ripper — Show Cracked": {
+                "what": (
+                    "After John cracks passwords, it stores them in a 'pot file' (~/.john/john.pot). "
+                    "The --show flag reads this file and displays all previously cracked passwords "
+                    "matched against the original hash file."
+                ),
+                "used_for": (
+                    "Reviewing cracked results to:\n"
+                    "  • Generate a pentest report of weak passwords\n"
+                    "  • Compare cracked count vs total (e.g. '12 of 15 cracked')\n"
+                    "  • Extract plaintext passwords for further testing"
+                ),
+                "steps": (
+                    "1. Make sure you've already run a cracking session first\n"
+                    "2. In the John tab enter: --format=raw-md5 --show sample_hashes.txt\n"
+                    "3. Review the output — it shows hash:password pairs\n"
+                    "4. The last line shows 'X password hashes cracked, Y left'"
+                ),
+                "hint": "If --show returns nothing, you haven't cracked any yet. Run the dictionary attack first.",
+            },
+            "Hydra — Brute Force Web Login": {
+                "what": (
+                    "Hydra is a fast, parallelised network login cracker. It supports dozens of protocols "
+                    "including HTTP, FTP, SSH, SMB, MySQL and more. For web forms, it can brute-force both "
+                    "GET and POST login forms."
+                ),
+                "used_for": (
+                    "In pentesting, Hydra is used to:\n"
+                    "  • Brute-force web application login forms\n"
+                    "  • Test SSH/FTP credentials at scale\n"
+                    "  • Attack database logins (MySQL, PostgreSQL)\n"
+                    "  • Test for default/weak credentials on services"
+                ),
+                "steps": (
+                    "1. Start the lab server from the Server tab\n"
+                    "2. Switch to the Hydra tab\n"
+                    "3. Enter args:\n"
+                    '   -l admin -P wordlist.txt 127.0.0.1 http-post-form\n'
+                    '   "/login:username=^USER^&password=^PASS^:Invalid"\n'
+                    "4. -l admin = try username 'admin'\n"
+                    "5. -P wordlist.txt = password list to try\n"
+                    "6. The last part defines the form fields and failure string"
+                ),
+                "hint": "The failure string 'Invalid' must match what the server returns on bad login. Check the login page's error message.",
+            },
+            "SQLMap — Automated SQL Injection": {
+                "what": (
+                    "SQLMap is an automated SQL injection and database takeover tool. Give it a URL with a "
+                    "parameter and it will test for injection, determine the DBMS, and can dump the entire "
+                    "database — tables, columns, and data."
+                ),
+                "used_for": (
+                    "In pentesting, SQLMap is used to:\n"
+                    "  • Automatically detect and exploit SQL injection\n"
+                    "  • Dump database contents (users, passwords, flags)\n"
+                    "  • Enumerate tables and columns\n"
+                    "  • Read/write files via SQL injection\n"
+                    "  • Get OS shell access in advanced cases"
+                ),
+                "steps": (
+                    "1. Start the lab server\n"
+                    "2. Switch to the SQLMap tab\n"
+                    '3. Enter args: -u "http://127.0.0.1:5000/search?q=test" --batch --dump\n'
+                    "4. --batch = don't ask questions, use defaults\n"
+                    "5. --dump = extract all data from found tables\n"
+                    "6. Watch SQLMap find the injection and dump the products table"
+                ),
+                "hint": "The ?q= parameter on /search is injectable. SQLMap's --dump will reveal the secret_note column with flags.",
+            },
+            "Nmap — Service Fingerprinting": {
+                "what": (
+                    "Nmap (Network Mapper) is the most widely used port scanner and network discovery tool. "
+                    "It can identify open ports, running services, OS versions, and potential vulnerabilities "
+                    "on target hosts."
+                ),
+                "used_for": (
+                    "In pentesting, Nmap is used to:\n"
+                    "  • Discover live hosts on a network\n"
+                    "  • Identify open ports and running services\n"
+                    "  • Fingerprint OS and service versions\n"
+                    "  • Run vulnerability detection scripts (NSE)\n"
+                    "  • Map network topology"
+                ),
+                "steps": (
+                    "1. Start the lab server\n"
+                    "2. Switch to the Nmap tab\n"
+                    "3. Use the Quick Scan button or enter: -sV -p 5000 127.0.0.1\n"
+                    "4. -sV = version detection\n"
+                    "5. Check what service and version Nmap reports"
+                ),
+                "hint": "Try -sV for version detection. The lab runs on port 5000 — scan just that port for fast results.",
+            },
+            "Gobuster — Directory Discovery": {
+                "what": (
+                    "Gobuster is a directory/file brute-forcing tool. It sends HTTP requests for common "
+                    "paths (from a wordlist) and reports which ones exist. It's written in Go and very fast."
+                ),
+                "used_for": (
+                    "In pentesting, Gobuster is used to:\n"
+                    "  • Find hidden admin panels (/admin, /dashboard)\n"
+                    "  • Discover backup files (.bak, .old)\n"
+                    "  • Locate API endpoints\n"
+                    "  • Find configuration files left exposed"
+                ),
+                "steps": (
+                    "1. Start the lab server\n"
+                    "2. Switch to the Gobuster tab\n"
+                    "3. Enter args: dir -u http://127.0.0.1:5000 -w wordlist.txt\n"
+                    "4. 'dir' = directory brute-force mode\n"
+                    "5. -w = wordlist file\n"
+                    "6. Review found paths like /login, /search, /files, /ping"
+                ),
+                "hint": "For better results, use a real wordlist like /usr/share/wordlists/dirb/common.txt (if installed).",
+            },
+            "Nikto — Vulnerability Scan": {
+                "what": (
+                    "Nikto is an open-source web server scanner. It checks for dangerous files, outdated "
+                    "server software, version-specific vulnerabilities, and server configuration issues. "
+                    "It performs over 6700 checks."
+                ),
+                "used_for": (
+                    "In pentesting, Nikto is used to:\n"
+                    "  • Quickly identify known vulnerabilities in web servers\n"
+                    "  • Check for misconfigured headers (X-Frame-Options, etc.)\n"
+                    "  • Find default files and scripts left on the server\n"
+                    "  • Detect outdated software versions"
+                ),
+                "steps": (
+                    "1. Start the lab server\n"
+                    "2. Switch to the Nikto tab\n"
+                    "3. Enter args: -h http://127.0.0.1:5000\n"
+                    "4. Let the scan run — it may take a minute\n"
+                    "5. Review the findings for vulnerabilities and misconfigurations"
+                ),
+                "hint": "Nikto will flag missing security headers and server info disclosure. Use -Tuning to focus on specific test categories.",
+            },
+        }
+
+        # --- Expandable card helper ---
+        ANIM_STEPS = 12
+        ANIM_MS = 16  # ~60fps
+
+        def _build_detail_content(detail_frame, info):
+            """Populate the hidden detail area inside a card."""
+            sections = [
+                ("📖  What is this?", info["what"]),
+                ("🎯  What's it used for?", info["used_for"]),
+                ("📋  Steps", info["steps"]),
+            ]
+            for heading, body in sections:
+                tk.Label(detail_frame, text=heading, bg="#1c2129", fg="#f0f6fc",
+                         font=(FONT, 11, "bold"), anchor="w").pack(anchor="w", fill="x", pady=(8, 2))
+                tk.Label(detail_frame, text=body, bg="#1c2129", fg="#8b949e",
+                         font=FONT_BODY, wraplength=700, justify="left", anchor="w").pack(
+                    anchor="w", fill="x", padx=(12, 4))
+
+            # Hint toggle
+            hint_lbl = tk.Label(detail_frame, text="", bg="#1c2129", fg="#d29922",
+                                font=FONT_BODY, wraplength=680, justify="left", anchor="w",
+                                padx=12, pady=6)
+
+            def _toggle_hint():
+                if hint_lbl.winfo_viewable():
+                    hint_lbl.pack_forget()
+                    hint_btn.configure(text="💡 Show Hint")
+                else:
+                    hint_lbl.configure(text=info["hint"])
+                    hint_lbl.pack(fill="x", padx=(12, 4), pady=(2, 0))
+                    hint_btn.configure(text="💡 Hide Hint")
+
+            hint_btn = tk.Button(detail_frame, text="💡 Show Hint", bg="#1c2129", fg="#d29922",
+                                 font=(FONT, 9), relief="flat", cursor="hand2",
+                                 activeforeground="#d29922", activebackground="#1c2129",
+                                 command=_toggle_hint)
+            hint_btn.pack(anchor="w", pady=(6, 0))
+
+            if "flag" in info:
+                ff = tk.Frame(detail_frame, bg="#1c2129")
+                ff.pack(anchor="w", fill="x", pady=(6, 4))
+                tk.Label(ff, text="🚩 Flag: ", bg="#1c2129", fg="#3fb950",
+                         font=(FONT, 10)).pack(side="left")
+                tk.Label(ff, text=info["flag"], bg="#1c2129", fg="#3fb950",
+                         font=(FONT, 10, "bold")).pack(side="left")
+
+        def _animate_expand(detail_frame, target_h, step=0):
+            frac = (step + 1) / ANIM_STEPS
+            # ease-out cubic
+            frac = 1 - (1 - frac) ** 3
+            h = int(target_h * frac)
+            detail_frame.configure(height=h)
+            if step + 1 < ANIM_STEPS:
+                detail_frame.after(ANIM_MS, _animate_expand, detail_frame, target_h, step + 1)
+            else:
+                detail_frame.pack_propagate(True)
+
+        def _animate_collapse(detail_frame, start_h, step=0):
+            frac = (step + 1) / ANIM_STEPS
+            frac = 1 - (1 - frac) ** 3
+            h = int(start_h * (1 - frac))
+            if h < 1:
+                h = 1
+            detail_frame.configure(height=h)
+            if step + 1 < ANIM_STEPS:
+                detail_frame.after(ANIM_MS, _animate_collapse, detail_frame, start_h, step + 1)
+            else:
+                detail_frame.pack_forget()
+
+        def _toggle_card(card_data):
+            detail_frame = card_data["detail"]
+            if card_data["expanded"]:
+                # Collapse
+                card_data["expanded"] = False
+                card_data["arrow"].configure(text="▸")
+                card_data["card"].configure(highlightbackground="#30363d")
+                cur_h = detail_frame.winfo_height()
+                detail_frame.pack_propagate(False)
+                _animate_collapse(detail_frame, cur_h)
+            else:
+                # Expand
+                card_data["expanded"] = True
+                card_data["arrow"].configure(text="▾")
+                card_data["card"].configure(highlightbackground="#58a6ff")
+                detail_frame.pack(fill="x", padx=(4, 4), pady=(4, 6))
+                detail_frame.update_idletasks()
+                target_h = detail_frame.winfo_reqheight()
+                detail_frame.pack_propagate(False)
+                detail_frame.configure(height=1)
+                _animate_expand(detail_frame, target_h)
+
+        def _make_expandable(card_frame, card_data):
+            def _on_click(e):
+                _toggle_card(card_data)
+            def _on_enter(e):
+                if not card_data["expanded"]:
+                    card_frame.configure(highlightbackground="#58a6ff")
+            def _on_leave(e):
+                if not card_data["expanded"]:
+                    card_frame.configure(highlightbackground="#30363d")
+            for w in [card_frame] + list(card_frame.winfo_children()):
+                w.bind("<Button-1>", _on_click)
+                w.configure(cursor="hand2")
+                w.bind("<Enter>", _on_enter)
+                w.bind("<Leave>", _on_leave)
+                if hasattr(w, 'winfo_children'):
+                    for child in w.winfo_children():
+                        child.bind("<Button-1>", _on_click)
+                        child.configure(cursor="hand2")
 
         challenges = [
             ("SQL Injection — Login Bypass", "/login",
@@ -712,58 +1546,41 @@ class SnakeSysApp(tk.Tk):
              "Difficulty: Easy", "web"),
         ]
 
-        # --- Section header: Tool Challenges ---
-        sep1 = tk.Frame(scroll_frame, bg="#0d1117")
-        sep1.pack(fill="x", padx=10, pady=(15, 5))
-        tk.Label(sep1, text="──── 🔧 Tool Challenges ────", bg="#0d1117", fg="#58a6ff",
-                 font=FONT_CARD_TITLE).pack(anchor="w")
-        tk.Label(sep1, text="Generate hashes/wordlists from the Wordlists tab first, then use the tool tabs.",
-                 bg="#0d1117", fg="#484f58", font=FONT_BODY).pack(anchor="w")
-
         tool_challenges = [
             ("Hashcat — MD5 Dictionary Attack",
              "Go to Wordlists tab → generate hashes & wordlist. Then in the Hashcat tab run:\n"
-             "  -m 0 -a 0 sample_hashes.txt wordlist.txt\n"
-             "Crack all 15 MD5 hashes to reveal the original passwords.",
+             "  -m 0 -a 0 sample_hashes.txt wordlist.txt",
              "Difficulty: Easy", "hashcat"),
             ("Hashcat — Brute Force Attack",
              "Try brute-forcing short passwords with mask attack:\n"
-             "  -m 0 -a 3 sample_hashes.txt ?l?l?l?l?l?l\n"
-             "This tries all 6-char lowercase combos. Can you crack 'admin'?",
+             "  -m 0 -a 3 sample_hashes.txt ?l?l?l?l?l?l",
              "Difficulty: Medium", "hashcat"),
             ("John the Ripper — Crack MD5 Hashes",
              "Go to Wordlists tab → generate hashes. Then in the John tab run:\n"
-             "  --format=raw-md5 --wordlist=wordlist.txt sample_hashes.txt\n"
-             "See how many passwords John can recover.",
+             "  --format=raw-md5 --wordlist=wordlist.txt sample_hashes.txt",
              "Difficulty: Easy", "john"),
             ("John the Ripper — Show Cracked",
              "After cracking, view results with:\n"
-             "  --format=raw-md5 --show sample_hashes.txt\n"
-             "Compare the number cracked vs total hashes.",
+             "  --format=raw-md5 --show sample_hashes.txt",
              "Difficulty: Easy", "john"),
             ("Hydra — Brute Force Web Login",
              "Start the lab server, then in the Hydra tab run:\n"
-             '  -l admin -P wordlist.txt 127.0.0.1 http-post-form "/login:username=^USER^&password=^PASS^:Invalid"\n'
-             "Find the admin password by brute-forcing the login form.",
+             '  -l admin -P wordlist.txt 127.0.0.1 http-post-form "/login:..."',
              "Difficulty: Medium", "hydra"),
             ("SQLMap — Automated SQL Injection",
              "Start the lab server, then in the SQLMap tab run:\n"
-             '  -u "http://127.0.0.1:5000/search?q=test" --batch --dump\n'
-             "Let SQLMap automatically find and exploit the SQL injection.",
+             '  -u "http://127.0.0.1:5000/search?q=test" --batch --dump',
              "Difficulty: Easy", "sqlmap"),
             ("Nmap — Service Fingerprinting",
-             "Start the lab server, then use the Nmap tab's Quick Scan button.\n"
-             "Identify the web server version and open ports on localhost.",
+             "Use the Nmap tab's Quick Scan to identify services on localhost.",
              "Difficulty: Easy", "nmap"),
             ("Gobuster — Directory Discovery",
              "Start the lab server, then in the Gobuster tab run:\n"
-             "  dir -u http://127.0.0.1:5000 -w wordlist.txt\n"
-             "Discover hidden endpoints. (Use a real wordlist for better results.)",
+             "  dir -u http://127.0.0.1:5000 -w wordlist.txt",
              "Difficulty: Easy", "gobuster"),
             ("Nikto — Vulnerability Scan",
              "Start the lab server, then in the Nikto tab run:\n"
-             "  -h http://127.0.0.1:5000\n"
-             "See what vulnerabilities Nikto detects in the lab.",
+             "  -h http://127.0.0.1:5000",
              "Difficulty: Easy", "nikto"),
         ]
 
@@ -773,13 +1590,24 @@ class SnakeSysApp(tk.Tk):
             "nikto": "#56d364",
         }
 
+        # --- Section: Tool Challenges ---
+        sep1 = tk.Frame(scroll_frame, bg="#0d1117")
+        sep1.pack(fill="x", padx=10, pady=(15, 5))
+        tk.Label(sep1, text="──── 🔧 Tool Challenges ────", bg="#0d1117", fg="#58a6ff",
+                 font=FONT_CARD_TITLE).pack(anchor="w")
+        tk.Label(sep1, text="Click any card to expand the walkthrough.",
+                 bg="#0d1117", fg="#484f58", font=FONT_BODY).pack(anchor="w")
+
         for title, desc, diff, tool in tool_challenges:
             card = tk.Frame(scroll_frame, bg="#161b22", highlightbackground="#30363d",
                            highlightthickness=1, padx=12, pady=10)
-            card.pack(fill="x", padx=10, pady=5)
+            card.pack(fill="x", padx=10, pady=4)
 
             top = tk.Frame(card, bg="#161b22")
             top.pack(fill="x")
+
+            arrow = tk.Label(top, text="▸", bg="#161b22", fg="#58a6ff", font=(FONT, 12))
+            arrow.pack(side="left", padx=(0, 6))
 
             badge_color = TOOL_COLORS.get(tool, "#58a6ff")
             tk.Label(top, text=f" {tool} ", bg="#161b22", fg=badge_color,
@@ -792,21 +1620,33 @@ class SnakeSysApp(tk.Tk):
             tk.Label(card, text=desc, bg="#161b22", fg="#8b949e",
                      font=FONT_BODY, anchor="w", justify="left").pack(fill="x", pady=(4, 2))
 
-        # --- Section header: Web Challenges ---
+            detail = tk.Frame(card, bg="#1c2129", padx=8, pady=6)
+            info = WALKTHROUGHS.get(title)
+            if info:
+                _build_detail_content(detail, info)
+
+            card_data = {"detail": detail, "expanded": False, "arrow": arrow, "card": card}
+            _make_expandable(card, card_data)
+
+        # --- Section: Web Challenges ---
         sep0 = tk.Frame(scroll_frame, bg="#0d1117")
-        sep0.pack(fill="x", padx=10, pady=(5, 5))
+        sep0.pack(fill="x", padx=10, pady=(15, 5))
         tk.Label(sep0, text="──── 🌐 Web Challenges ────", bg="#0d1117", fg="#58a6ff",
                  font=FONT_CARD_TITLE).pack(anchor="w")
-        tk.Label(sep0, text="Start the lab server first, then open challenges in your browser.",
+        tk.Label(sep0, text="Click any card to expand the walkthrough.",
                  bg="#0d1117", fg="#484f58", font=FONT_BODY).pack(anchor="w")
 
-        for i, (title, path, desc, diff, _cat) in enumerate(challenges):
+        for title, path, desc, diff, _cat in challenges:
             card = tk.Frame(scroll_frame, bg="#161b22", highlightbackground="#30363d",
                            highlightthickness=1, padx=12, pady=10)
-            card.pack(fill="x", padx=10, pady=5)
+            card.pack(fill="x", padx=10, pady=4)
 
             top = tk.Frame(card, bg="#161b22")
             top.pack(fill="x")
+
+            arrow = tk.Label(top, text="▸", bg="#161b22", fg="#58a6ff", font=(FONT, 12))
+            arrow.pack(side="left", padx=(0, 6))
+
             tk.Label(top, text=title, bg="#161b22", fg="#f0f6fc",
                      font=FONT_CARD_TITLE).pack(side="left")
             tk.Label(top, text=diff, bg="#161b22", fg="#8b949e",
@@ -823,6 +1663,14 @@ class SnakeSysApp(tk.Tk):
                 command=lambda p=path: self._open_browser(p)
             )
             link_btn.pack(anchor="w")
+
+            detail = tk.Frame(card, bg="#1c2129", padx=8, pady=6)
+            info = WALKTHROUGHS.get(title)
+            if info:
+                _build_detail_content(detail, info)
+
+            card_data = {"detail": detail, "expanded": False, "arrow": arrow, "card": card}
+            _make_expandable(card, card_data)
 
         canvas.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
