@@ -1,0 +1,11 @@
+.venv/
+build/
+dist/
+*.spec
+SnakeSys.AppDir/
+SnakeSys-x86_64.AppImage
+appimagetool-x86_64.AppImage
+__pycache__/
+*.pyc
+sample_hashes.txt
+wordlist.txt

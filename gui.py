@@ -14,6 +14,12 @@ import socket
 import math
 import time
 
+# PyInstaller bundle support
+if getattr(sys, 'frozen', False):
+    BASE_DIR = sys._MEIPASS
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # ---------------------------------------------------------------------------
 # Font config — use Hack if available, else fallback
 # ---------------------------------------------------------------------------
@@ -82,7 +88,7 @@ class SplashScreen(tk.Toplevel):
         """Load and resize GIF frames in a background thread, then play."""
         def _do_load():
             from PIL import Image, ImageTk
-            gif_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inro.gif")
+            gif_path = os.path.join(BASE_DIR, "inro.gif")
             img = Image.open(gif_path)
             self._img = img  # prevent GC
 
@@ -325,7 +331,7 @@ class WordlistPanel(ttk.Frame):
             "monkey", "dragon", "master", "qwerty", "login",
             "abc123", "starwars", "trustno1", "iloveyou", "shadow",
         ]
-        base = os.path.dirname(os.path.abspath(__file__))
+        base = os.path.dirname(os.path.abspath(sys.argv[0])) if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__))
         hash_file = os.path.join(base, "sample_hashes.txt")
         lines = []
         self._append("Generating MD5 hashes for common passwords...\n\n")
@@ -354,7 +360,7 @@ class WordlistPanel(ttk.Frame):
             "batman", "login", "starwars", "admin", "welcome",
             "hello", "charlie", "donald", "love", "jesus",
         ]
-        base = os.path.dirname(os.path.abspath(__file__))
+        base = os.path.dirname(os.path.abspath(sys.argv[0])) if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__))
         wl_file = os.path.join(base, "wordlist.txt")
         with open(wl_file, "w") as f:
             f.write("\n".join(words) + "\n")
@@ -497,7 +503,7 @@ class SnakeSysApp(tk.Tk):
         self._is_fullscreen = True
 
         # Set window / taskbar icon
-        icon_path = os.path.join(os.path.dirname(__file__), "ascii-art.png")
+        icon_path = os.path.join(BASE_DIR, "ascii-art.png")
         if os.path.exists(icon_path):
             from PIL import Image as _PILImage, ImageTk as _PILImageTk
             _ico = _PILImageTk.PhotoImage(_PILImage.open(icon_path))

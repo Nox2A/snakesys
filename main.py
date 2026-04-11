@@ -5,7 +5,10 @@ import sys
 import os
 
 # Ensure the project directory is on the path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if getattr(sys, 'frozen', False):
+    sys.path.insert(0, sys._MEIPASS)
+else:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from gui import SnakeSysApp
 
